@@ -1,0 +1,6 @@
+@FitDiaryAPI_HostAddress = http://localhost:5190
+
+GET {{FitDiaryAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
