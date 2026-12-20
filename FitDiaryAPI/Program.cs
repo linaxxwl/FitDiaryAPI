@@ -1,6 +1,8 @@
 using FitnessDiaryAPI.Data;
 using FitnessDiaryAPI.Repositories;
 using Microsoft.EntityFrameworkCore;
+using FitnessDiaryAPI.Middleware;
+using Microsoft.AspNetCore.Mvc;
 
 // создается объект строителя веб-приложения
 var builder = WebApplication.CreateBuilder(args);
@@ -12,7 +14,28 @@ builder.Logging.AddDebug();
 builder.Logging.AddConfiguration(builder.Configuration.GetSection("Logging"));
 
 // регистрация служб для контроллеров и генерации Swagger-документации
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // единый формат ответа 400 при ошибках валидации DTO
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(e => e.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    e => e.Key,
+                    e => e.Value!.Errors.Select(x => x.ErrorMessage).ToArray());
+
+            return new BadRequestObjectResult(new
+            {
+                title = "Bad Request",
+                status = 400,
+                detail = "Ошибки валидации",
+                instance = context.HttpContext.Request.Path.Value,
+                errors
+            });
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -30,6 +53,9 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // создается вебприложение на основе сконфигурированного строителя
 var app = builder.Build();
+
+// централизованная обработка исключений (в самом начале конвейера)
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // swagger подключается только в режиме разработки
 if (app.Environment.IsDevelopment())
