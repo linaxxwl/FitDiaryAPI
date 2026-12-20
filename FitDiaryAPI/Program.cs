@@ -1,4 +1,5 @@
 using FitnessDiaryAPI.Data;
+using FitnessDiaryAPI.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 // создается объект строителя веб-приложения
@@ -21,6 +22,11 @@ var connectionString = builder.Configuration.GetConnectionString("PostgreConnect
 
 // регистрация контекста бд в контейнере служб 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+
+
+// регистрация репозиториев и unit of work
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // создается вебприложение на основе сконфигурированного строителя
 var app = builder.Build();
